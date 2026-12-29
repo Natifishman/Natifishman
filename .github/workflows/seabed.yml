@@ -1,0 +1,45 @@
+name: Draw the seabed
+
+# The floor of the profile picture is the last year of contributions: one column a week, one layer a day.
+# Once a day this draws it again and leaves it on the seabed branch, where the README reads it.
+on:
+  schedule:
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/seabed.py
+      - assets/templates/**
+      - .github/workflows/seabed.yml
+  pull_request:          # only draws, to see that it still can
+    paths:
+      - scripts/seabed.py
+      - assets/templates/**
+      - .github/workflows/seabed.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seabed-${{ github.ref }}
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Draw this year's seabed
+        run: python3 scripts/seabed.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Leave it on the seabed branch
+        if: github.event_name != 'pull_request'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: seabed
+          publish_dir: ./dist
